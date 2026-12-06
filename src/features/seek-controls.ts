@@ -1,5 +1,3 @@
-import { createSeekDragHandle } from './seek-position';
-
 const steps = [-300, -60, -10, 10, 60, 300];
 
 function nativeStep(button: HTMLButtonElement): number {
@@ -21,7 +19,6 @@ function createSeekButtons(player: HTMLElement): HTMLDivElement {
     row.className = 'aher-seek';
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', '播放进度跳转');
-    row.append(createSeekDragHandle(player, row));
 
     for (const seconds of steps) {
         const button = document.createElement('button');
@@ -32,33 +29,12 @@ function createSeekButtons(player: HTMLElement): HTMLDivElement {
         button.textContent = `${seconds < 0 ? '−' : '+'}${amount}${secondsStep ? 's' : '分'}`;
         button.title = `${seconds < 0 ? '后退' : '前进'} ${amount} ${secondsStep ? '秒' : '分钟'}`;
         button.setAttribute('aria-label', button.title);
-        const seek = () => {
+        button.addEventListener('click', (event) => {
+            event.stopPropagation();
             const video = player.querySelector('video');
             if (!video || !Number.isFinite(video.duration)) return;
             video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
-        };
-        button.addEventListener('click', (event) => {
-            event.stopPropagation();
-            seek();
         });
-
-        let tapStart: Touch | undefined;
-        button.addEventListener('touchstart', (event) => {
-            tapStart = event.touches.length === 1 ? event.changedTouches[0] : undefined;
-        }, { passive: true });
-        button.addEventListener('touchend', (event) => {
-            const start = tapStart;
-            const end = event.changedTouches[0];
-            tapStart = undefined;
-            if (!start || !end || !event.cancelable || event.touches.length || start.identifier !== end.identifier
-                || Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 8
-                || document.elementFromPoint(end.clientX, end.clientY) !== button) return;
-
-            // Handle a tap directly because a preceding drag can suppress the synthesized click.
-            event.preventDefault();
-            event.stopPropagation();
-            seek();
-        }, { passive: false });
         row.append(button);
     }
     return row;

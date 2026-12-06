@@ -48,15 +48,10 @@ body:has(
     right: 10px;
     bottom: calc(var(--aher-controls-height, 44px) + 4px);
     display: grid;
-    grid-template-columns: 24px repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
-    width: min(408px, calc(100% - 20px));
+    width: min(380px, calc(100% - 20px));
     pointer-events: none;
-}
-
-.plyr > .aher-seek[data-aher-moved] {
-    inset: var(--aher-seek-y) auto auto var(--aher-seek-x);
-    transform: translate(calc(-1 * var(--aher-seek-x)), calc(-1 * var(--aher-seek-y)));
 }
 
 .aher-seek > button {
@@ -77,16 +72,6 @@ body:has(
 .aher-seek > button:hover,
 .aher-seek > button:focus-visible {
     background: #404040;
-}
-
-.aher-seek > .aher-seek-handle {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-}
-
-.aher-seek > .aher-seek-handle:active {
-    cursor: grabbing;
 }
 
 .plyr:has(> .aher-seek) .plyr__controls [data-aher-native-seek] {
