@@ -1,13 +1,45 @@
-.thumbnail .truncate:has(> a[href]),
-.my-2.text-sm.text-nord4.truncate:has(> a[href]),
-.max-h-14.overflow-y-hidden:has(a[x-text="item.full_title"]),
-a[x-text="item.full_title"] {
+:root[data-aher-full-titles] :is(
+    .thumbnail .truncate:has(> a[href]),
+    .my-2.text-sm.text-nord4.truncate:has(> a[href]),
+    .max-h-14.overflow-y-hidden:has(a[x-text="item.full_title"]),
+    a[x-text="item.full_title"]
+) {
     white-space: normal !important;
     overflow: visible !important;
     text-overflow: clip !important;
     overflow-wrap: anywhere;
     max-height: none !important;
     -webkit-line-clamp: unset !important;
+}
+
+.aher-title-toggle {
+    display: none;
+    position: fixed;
+    top: 4rem;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    z-index: 40;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid #526075;
+    border-radius: 6px;
+    background: #2e3440;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+body:has(
+    .thumbnail .truncate > a[href],
+    .my-2.text-sm.text-nord4.truncate > a[href],
+    a[x-text="item.full_title"]
+) > .aher-title-toggle {
+    display: block;
+}
+
+.aher-title-toggle:hover,
+.aher-title-toggle:focus-visible {
+    background: #434c5e;
 }
 
 .plyr > .aher-seek {
