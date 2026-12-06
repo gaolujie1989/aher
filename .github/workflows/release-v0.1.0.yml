@@ -1,0 +1,30 @@
+name: Publish Aher v0.1.0
+on:
+  push:
+    branches:
+      - release/v0.1.0
+    paths:
+      - .github/workflows/release-v0.1.0.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_COMMIT: b3beb9f955d0030d7cb81b2764654fa9b327721f
+    steps:
+      - name: Fetch and check the userscript
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/aher.user.js?ref=$RELEASE_COMMIT" \
+            --header 'Accept: application/vnd.github.raw+json' > aher.user.js
+          node --check aher.user.js
+      - name: Publish the release with its userscript
+        run: |
+          gh release create v0.1.0 aher.user.js --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_COMMIT" --title "Aher v0.1.0" --notes-file - <<'RELEASE_NOTES'
+          - 播放器在宽窗口下提供前进和后退 1 分钟、5 分钟的按钮。
+          - 列表中的长标题自动换行，完整显示。
+          
+          在安装了脚本猫的浏览器中打开下方的 `aher.user.js`，安装后刷新页面。
+          RELEASE_NOTES
