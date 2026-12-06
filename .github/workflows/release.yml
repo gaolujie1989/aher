@@ -3,41 +3,58 @@ name: Release userscript
 on:
   push:
     branches: [main]
-    paths: [aher.user.js]
+    paths: [package.json]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-userscript
 
 jobs:
-  release:
+  build:
     if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Validate and publish userscript
+      - uses: actions/download-artifact@v7
+        with:
+          name: userscript
+          path: dist
+      - name: Publish built userscript
         shell: bash
         run: |
-          gh api "repos/$GH_REPO/contents/aher.user.js?ref=$GITHUB_SHA" \
-            --header 'Accept: application/vnd.github.raw+json' > aher.user.js
-          node --check aher.user.js
-
-          version=$(sed -nE 's|^// @version[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$|\1|p' aher.user.js)
+          version=$(awk '$2 == "@version" {print $3; exit}' dist/aher.user.js)
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo 'Expected one @version in X.Y.Z format.' >&2
             exit 1
           fi
 
           tag="v$version"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Aher $tag is already published."
-            exit 0
+          if gh release view "$tag" --json isDraft,assets,targetCommitish > release.json 2>/dev/null; then
+            if jq -e '.isDraft == false' release.json >/dev/null; then
+              jq -e 'any(.assets[]; .name == "aher.user.js")' release.json >/dev/null
+              echo "Aher $tag is already published."
+              exit 0
+            fi
+            jq -e --arg commit "$GITHUB_SHA" '.targetCommitish == $commit' release.json >/dev/null
+          else
+            if tag_commit=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha 2>/dev/null); then
+              [[ "$tag_commit" == "$GITHUB_SHA" ]]
+            fi
+            gh release create "$tag" --target "$GITHUB_SHA" --draft \
+              --title "Aher $tag" --generate-notes
           fi
 
-          gh release create "$tag" aher.user.js --target "$GITHUB_SHA" \
-            --title "Aher $tag" --generate-notes
+          gh release upload "$tag" dist/aher.user.js --clobber
+          gh release edit "$tag" --draft=false

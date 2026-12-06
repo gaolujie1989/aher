@@ -1,0 +1,41 @@
+.thumbnail .truncate:has(> a[href]),
+.my-2.text-sm.text-nord4.truncate:has(> a[href]),
+.max-h-14.overflow-y-hidden:has(a[x-text="item.full_title"]),
+a[x-text="item.full_title"] {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere;
+    max-height: none !important;
+    -webkit-line-clamp: unset !important;
+}
+
+.plyr__controls > .aher-seek:not([hidden]) {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    margin-inline: 4px;
+}
+
+.aher-seek > button {
+    min-height: 32px;
+    padding: 4px 5px;
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .plyr__controls > .aher-seek:not([hidden]) {
+        position: absolute;
+        right: 4px;
+        bottom: 100%;
+        background: rgb(20 20 20 / 85%);
+        border-radius: 4px;
+    }
+}
+
+.aher-seek[hidden], .aher-seek > button[hidden] {
+    display: none !important;
+}
