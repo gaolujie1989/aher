@@ -10,32 +10,37 @@ a[x-text="item.full_title"] {
     -webkit-line-clamp: unset !important;
 }
 
-.plyr__controls > .aher-seek:not([hidden]) {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 2px;
-    margin-inline: 4px;
+.plyr > .aher-seek {
+    position: absolute;
+    z-index: 2;
+    right: 10px;
+    bottom: calc(var(--aher-controls-height, 44px) + 4px);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    width: min(252px, calc(100% - 20px));
+    pointer-events: none;
 }
 
 .aher-seek > button {
     min-height: 32px;
     padding: 4px 5px;
+    border: 0;
+    border-radius: 4px;
+    background: rgb(20 20 20 / 85%);
+    color: #fff;
     font: inherit;
     font-size: 12px;
     white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
 }
 
-@media (max-width: 480px) {
-    .plyr__controls > .aher-seek:not([hidden]) {
-        position: absolute;
-        right: 4px;
-        bottom: 100%;
-        background: rgb(20 20 20 / 85%);
-        border-radius: 4px;
-    }
+.aher-seek > button:hover,
+.aher-seek > button:focus-visible {
+    background: #404040;
 }
 
-.aher-seek[hidden], .aher-seek > button[hidden] {
+.plyr:has(> .aher-seek) .plyr__controls [data-aher-native-seek] {
     display: none !important;
 }
