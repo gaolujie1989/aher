@@ -82,19 +82,21 @@ export function startSeekControls(): void {
 
     function updatePlayers(): void {
         for (const controls of observedControls.keys()) {
-            if (!controls.isConnected) {
+            if (!controls.isConnected || !controls.matches('.plyr__controls')) {
                 resizeObserver.unobserve(controls);
                 observedControls.delete(controls);
             }
         }
 
-        for (const controls of document.querySelectorAll<HTMLElement>('.plyr .plyr__controls')) {
-            const player = controls.closest<HTMLElement>('.plyr');
-            if (!player?.querySelector('video')) continue;
+        for (const player of document.querySelectorAll<HTMLElement>('.plyr')) {
+            if (!player.querySelector('video')) continue;
 
             // Plyr hides the control bar during playback, so the floating buttons are its sibling.
             const row = player.querySelector<HTMLDivElement>(':scope > .aher-seek') || createSeekButtons(player);
             if (!row.parentElement) player.append(row);
+
+            const controls = player.querySelector<HTMLElement>('.plyr__controls');
+            if (!controls) continue;
             if (observedControls.get(controls) !== row) {
                 observedControls.set(controls, row);
                 placeAboveControls(row, controls);
@@ -117,6 +119,10 @@ export function startSeekControls(): void {
         });
     }
 
-    new MutationObserver(scheduleUpdate).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver((mutations) => {
+        if (mutations.some(({ type, target }) => type === 'childList' || (
+            target instanceof HTMLElement && (target.matches('.plyr, .plyr__controls') || observedControls.has(target))
+        ))) scheduleUpdate();
+    }).observe(document.documentElement, { childList: true, subtree: true, attributeFilter: ['class'] });
     updatePlayers();
 }
