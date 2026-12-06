@@ -1,7 +1,9 @@
-.thumbnail .truncate:has(> a[href]),
-.my-2.text-sm.text-nord4.truncate:has(> a[href]),
-.max-h-14.overflow-y-hidden:has(a[x-text="item.full_title"]),
-a[x-text="item.full_title"] {
+:root[data-aher-full-titles] :is(
+    .thumbnail .truncate:has(> a[href]),
+    .my-2.text-sm.text-nord4.truncate:has(> a[href]),
+    .max-h-14.overflow-y-hidden:has(a[x-text="item.full_title"]),
+    a[x-text="item.full_title"]
+) {
     white-space: normal !important;
     overflow: visible !important;
     text-overflow: clip !important;
@@ -10,32 +12,67 @@ a[x-text="item.full_title"] {
     -webkit-line-clamp: unset !important;
 }
 
-.plyr__controls > .aher-seek:not([hidden]) {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 2px;
-    margin-inline: 4px;
+.aher-title-toggle {
+    display: none;
+    position: fixed;
+    top: 4rem;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    z-index: 40;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid #526075;
+    border-radius: 6px;
+    background: #2e3440;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+body:has(
+    .thumbnail .truncate > a[href],
+    .my-2.text-sm.text-nord4.truncate > a[href],
+    a[x-text="item.full_title"]
+) > .aher-title-toggle {
+    display: block;
+}
+
+.aher-title-toggle:hover,
+.aher-title-toggle:focus-visible {
+    background: #434c5e;
+}
+
+.plyr > .aher-seek {
+    position: absolute;
+    z-index: 2;
+    right: 10px;
+    bottom: calc(var(--aher-controls-height, 44px) + 4px);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    width: min(252px, calc(100% - 20px));
+    pointer-events: none;
 }
 
 .aher-seek > button {
     min-height: 32px;
     padding: 4px 5px;
+    border: 0;
+    border-radius: 4px;
+    background: rgb(20 20 20 / 85%);
+    color: #fff;
     font: inherit;
     font-size: 12px;
     white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
 }
 
-@media (max-width: 480px) {
-    .plyr__controls > .aher-seek:not([hidden]) {
-        position: absolute;
-        right: 4px;
-        bottom: 100%;
-        background: rgb(20 20 20 / 85%);
-        border-radius: 4px;
-    }
+.aher-seek > button:hover,
+.aher-seek > button:focus-visible {
+    background: #404040;
 }
 
-.aher-seek[hidden], .aher-seek > button[hidden] {
+.plyr:has(> .aher-seek) .plyr__controls [data-aher-native-seek] {
     display: none !important;
 }

@@ -24,7 +24,6 @@ function createSeekButtons(player: HTMLElement): HTMLDivElement {
         const button = document.createElement('button');
         const minutes = Math.abs(seconds) / 60;
         button.type = 'button';
-        button.className = 'plyr__control';
         button.dataset.aherStep = String(seconds);
         button.textContent = `${seconds < 0 ? '−' : '+'}${minutes}分`;
         button.title = `${seconds < 0 ? '后退' : '前进'} ${minutes} 分钟`;
@@ -40,34 +39,49 @@ function createSeekButtons(player: HTMLElement): HTMLDivElement {
     return row;
 }
 
-function updatePlayers(): void {
-    for (const controls of document.querySelectorAll('.plyr .plyr__controls')) {
-        const player = controls.closest<HTMLElement>('.plyr');
-        if (!player?.querySelector('video')) continue;
-
-        const row = controls.querySelector<HTMLDivElement>(':scope > .aher-seek') || createSeekButtons(player);
-        const progress = controls.querySelector(':scope > .plyr__progress__container');
-        if (progress && progress.nextElementSibling !== row) {
-            progress.after(row);
-        } else if (!row.parentElement) {
-            controls.append(row);
-        }
-        const visibleNativeSteps = new Set<number>();
-        for (const button of controls.querySelectorAll<HTMLButtonElement>('button:not([data-aher-step])')) {
-            const step = nativeStep(button);
-            if (step && button.getClientRects().length && getComputedStyle(button).visibility === 'visible') {
-                visibleNativeSteps.add(step);
-            }
-        }
-        const buttons = row.querySelectorAll('button');
-        for (const button of buttons) {
-            button.hidden = visibleNativeSteps.has(Number(button.dataset.aherStep));
-        }
-        row.hidden = Array.from(buttons).every((button) => button.hidden);
+function placeAboveControls(row: HTMLDivElement, controls: HTMLElement): void {
+    // Keep the last measured height if the player hides the controls with display: none.
+    if (controls.offsetHeight > 0) {
+        row.style.setProperty('--aher-controls-height', `${controls.offsetHeight}px`);
     }
 }
 
 export function startSeekControls(): void {
+    const observedControls = new Map<Element, HTMLDivElement>();
+    const resizeObserver = new ResizeObserver((entries) => {
+        for (const { target } of entries) {
+            const row = observedControls.get(target);
+            if (row && target instanceof HTMLElement) placeAboveControls(row, target);
+        }
+    });
+
+    function updatePlayers(): void {
+        for (const controls of observedControls.keys()) {
+            if (!controls.isConnected) {
+                resizeObserver.unobserve(controls);
+                observedControls.delete(controls);
+            }
+        }
+
+        for (const controls of document.querySelectorAll<HTMLElement>('.plyr .plyr__controls')) {
+            const player = controls.closest<HTMLElement>('.plyr');
+            if (!player?.querySelector('video')) continue;
+
+            // Plyr hides the control bar during playback, so the floating buttons are its sibling.
+            const row = player.querySelector<HTMLDivElement>(':scope > .aher-seek') || createSeekButtons(player);
+            if (!row.parentElement) player.append(row);
+            if (observedControls.get(controls) !== row) {
+                observedControls.set(controls, row);
+                placeAboveControls(row, controls);
+                resizeObserver.observe(controls, { box: 'border-box' });
+            }
+
+            for (const button of controls.querySelectorAll('button')) {
+                button.toggleAttribute('data-aher-native-seek', steps.includes(nativeStep(button)));
+            }
+        }
+    }
+
     let updatePending = false;
     function scheduleUpdate(): void {
         if (updatePending) return;
@@ -79,7 +93,5 @@ export function startSeekControls(): void {
     }
 
     new MutationObserver(scheduleUpdate).observe(document.body, { childList: true, subtree: true });
-    window.addEventListener('resize', scheduleUpdate);
-    document.addEventListener('fullscreenchange', scheduleUpdate);
     updatePlayers();
 }

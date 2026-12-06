@@ -12,7 +12,7 @@ export default defineConfig({
       name: 'Aher · MissAV 页面增强',
       namespace: repository,
       version,
-      description: '在不同窗口宽度下提供前进或后退 1、5 分钟的按钮，完整显示视频列表标题。',
+      description: '悬浮前进和后退 1、5 分钟的按钮，可一键展开或还原视频列表标题。',
       match: ['https://*.missav.ai/*'],
       'run-at': 'document-end',
       grant: 'none',
