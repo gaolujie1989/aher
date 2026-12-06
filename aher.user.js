@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Aher · MissAV 页面增强
 // @namespace    https://github.com/gaolujie1989/aher
-// @version      0.1.0
+// @version      0.1.1
 // @description  在不同窗口宽度下提供前进或后退 1、5 分钟的按钮，完整显示视频列表标题。
 // @match        https://*.missav.ai/*
 // @run-at       document-end
@@ -27,26 +27,29 @@
         }
 
         .plyr__controls > .aher-seek:not([hidden]) {
-            position: absolute;
-            inset-inline: 0;
-            bottom: 100%;
             display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 4px;
-            padding: 4px;
-            pointer-events: none;
+            flex: none;
+            align-items: center;
+            gap: 2px;
+            margin-inline: 4px;
         }
 
         .aher-seek > button {
             min-height: 32px;
-            padding: 4px 8px;
-            background: rgb(20 20 20 / 85%);
-            color: #fff;
+            padding: 4px 5px;
             font: inherit;
-            font-size: 13px;
+            font-size: 12px;
             white-space: nowrap;
-            pointer-events: auto;
+        }
+
+        @media (max-width: 480px) {
+            .plyr__controls > .aher-seek:not([hidden]) {
+                position: absolute;
+                right: 4px;
+                bottom: 100%;
+                background: rgb(20 20 20 / 85%);
+                border-radius: 4px;
+            }
         }
 
         .aher-seek[hidden], .aher-seek > button[hidden] {
@@ -71,7 +74,7 @@
         return 0;
     }
 
-    function addSeekButtons(controls, player) {
+    function createSeekButtons(player) {
         const row = document.createElement('div');
         row.className = 'aher-seek';
         row.setAttribute('role', 'group');
@@ -83,8 +86,9 @@
             button.type = 'button';
             button.className = 'plyr__control';
             button.dataset.aherStep = String(seconds);
-            button.textContent = `${seconds < 0 ? '−' : '+'}${minutes} 分钟`;
-            button.setAttribute('aria-label', `${seconds < 0 ? '后退' : '前进'} ${minutes} 分钟`);
+            button.textContent = `${seconds < 0 ? '−' : '+'}${minutes}分`;
+            button.title = `${seconds < 0 ? '后退' : '前进'} ${minutes} 分钟`;
+            button.setAttribute('aria-label', button.title);
             button.addEventListener('click', (event) => {
                 event.stopPropagation();
                 const video = player.querySelector('video');
@@ -93,7 +97,6 @@
             });
             row.append(button);
         }
-        controls.prepend(row);
         return row;
     }
 
@@ -102,7 +105,13 @@
             const player = controls.closest('.plyr');
             if (!player.querySelector('video')) continue;
 
-            const row = controls.querySelector(':scope > .aher-seek') || addSeekButtons(controls, player);
+            const row = controls.querySelector(':scope > .aher-seek') || createSeekButtons(player);
+            const progress = controls.querySelector(':scope > .plyr__progress__container');
+            if (progress && progress.nextElementSibling !== row) {
+                progress.after(row);
+            } else if (!row.parentElement) {
+                controls.append(row);
+            }
             const visibleNativeSteps = new Set();
             for (const button of controls.querySelectorAll('button:not([data-aher-step])')) {
                 const step = nativeStep(button);
