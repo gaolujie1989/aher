@@ -1,0 +1,43 @@
+name: Release userscript
+
+on:
+  push:
+    branches: [main]
+    paths: [aher.user.js]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-userscript
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Validate and publish userscript
+        shell: bash
+        run: |
+          gh api "repos/$GH_REPO/contents/aher.user.js?ref=$GITHUB_SHA" \
+            --header 'Accept: application/vnd.github.raw+json' > aher.user.js
+          node --check aher.user.js
+
+          version=$(sed -nE 's|^// @version[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$|\1|p' aher.user.js)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Expected one @version in X.Y.Z format.' >&2
+            exit 1
+          fi
+
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Aher $tag is already published."
+            exit 0
+          fi
+
+          gh release create "$tag" aher.user.js --target "$GITHUB_SHA" \
+            --title "Aher $tag" --generate-notes
